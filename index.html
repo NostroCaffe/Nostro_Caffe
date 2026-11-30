@@ -3255,7 +3255,7 @@ const cpErr=e=>({no_existe:"Ese código no existe. Revisa que esté bien escrito
 async function fidLoad(ajustes){
   try{const r=await api(Object.assign({accion:"admin_fidel",token:admTok()},ajustes?{ajustes}:{}));
     if(!r.ok){$("#cpBody").innerHTML=`<p class="note-sm">${r.error==="sesion"?cpErr("sesion"):"No se pudo cargar. ¿Actualizaste el Apps Script?"}</p>`;return;}
-    FID=r;if(!FID.campanas)FID.campanas=[];if(!FID.cumples)FID.cumples=[];if(!FID.canjes)FID.canjes=[];if(!FID.recientes)FID.recientes=FID.ultimos||[];
+    FID=r;FID.viejo=!r.cumples;if(!FID.campanas)FID.campanas=[];if(!FID.cumples)FID.cumples=[];if(!FID.canjes)FID.canjes=[];if(!FID.recientes)FID.recientes=FID.ultimos||[];
     cpRender(ajustes?"Ajustes guardados.":"");}
   catch(_){$("#cpBody").innerHTML='<p class="note-sm">No se pudo conectar.</p>';}
 }
@@ -3274,6 +3274,7 @@ function cpRender(msg){
   cpTipoOpts();
   document.querySelectorAll("[data-cpv]").forEach(b=>b.setAttribute("aria-selected",b.dataset.cpv===cpV));
   const box=$("#cpBody");
+  if(FID.viejo){box.innerHTML=`<div class="fid-warn"><b>Falta actualizar el Apps Script.</b> El servidor publicado es una versión anterior, por eso no salen los cumpleaños, las tarjetas ni los aliados. Pega el Codigo-UNICO.gs, ejecuta <code>configurar</code> y publica con <b>Implementar → Administrar implementaciones → ✎ → Nueva versión</b>.</div>`;return;}
   box.innerHTML=cpV==="cumple"?cpVCumple():cpV==="crear"?cpVCrear():cpV==="aliados"?cpVAliados():cpV==="historial"?cpVHist():cpVAjustes(msg);
   if(cpV==="crear")cpCrearSync();
   if(cpV==="aliados")cpAliSync();
@@ -3859,7 +3860,14 @@ function renderAsis(){
 let asisDet=true,asisCumpleOpen=false;
 function cumpleHtml(){const cu=(asisData&&asisData.cumple)||[];if(!cu.length)return "";
   const f=c=>{const [m,d]=c.dia.split("-");return +d+" "+MESES[+m-1].slice(0,3);};
-  return `<details class="as-det as-cu" ${asisCumpleOpen?"open":""}><summary>Cumpleaños de socios · próximos 30 días (${cu.length})</summary><table class="cu-t"><thead><tr><th>Fecha</th><th>Socio</th><th>Cumple</th><th>Visitas</th><th></th></tr></thead><tbody>${cu.map(c=>`<tr class="${c.faltan===0?"hoy":""}"><td>${c.faltan===0?"<b>Hoy</b>":c.faltan===1?"Mañana":f(c)}</td><td>${esc(c.nombre)}</td><td>${c.cumple}</td><td>${c.visitas}</td><td><button type="button" class="as-wa" data-gotab="cupones">Tarjeta</button>${waC(c)}</td></tr>`).join("")}</tbody></table></details>`;}
+  return `<details class="as-det as-cu" ${asisCumpleOpen?"open":""}><summary>Cumpleaños de socios · próximos 30 días (${cu.length})</summary><table class="cu-t"><thead><tr><th>Fecha</th><th>Socio</th><th>Cumple</th><th>Visitas</th><th></th></tr></thead><tbody>${cu.map(c=>`<tr class="${c.faltan===0?"hoy":""}"><td>${c.faltan===0?"<b>Hoy</b>":c.faltan===1?"Mañana":f(c)}</td><td>${esc(c.nombre)}</td><td>${c.cumple}</td><td>${c.visitas}</td><td><button type="button" class="as-wa" data-ascard="${cu.indexOf(c)}">${c.cupon?"Tarjeta":"Crear tarjeta"}</button></td></tr>`).join("")}</tbody></table></details>`;}
+document.addEventListener("click",async e=>{const t=e.target.closest("[data-ascard]");if(!t)return;const c=((asisData&&asisData.cumple)||[])[+t.dataset.ascard];if(!c)return;
+  if(c.cupon){cpTarjeta({tipo:"cumpleaños",nombre:c.nombre,telefono:c.telefono,codigo:c.cupon,pct:c.pct,beneficio:c.beneficio||(c.pct?c.pct+"% de descuento":""),vence:c.vence});return;}
+  if(!c.cedula){const b=document.querySelector('.adm-tabs [data-tab="cupones"]');if(b)b.click();return;}
+  t.disabled=true;t.textContent="Creando…";
+  try{const A=(FID&&FID.ajustes)||{};const r=await api({accion:"admin_cupon_emitir",token:admTok(),cedula:c.cedula,tipo:"cumpleaños",btipo:"pct",valor:A.cumplePct||15,dias:A.cumpleDias||15});
+    if(!r.ok){t.textContent=cpErr(r.error);return;}Object.assign(c,{cupon:r.cupon.codigo,pct:r.cupon.pct,beneficio:r.cupon.beneficio,vence:r.cupon.vence});t.disabled=false;t.textContent="Tarjeta";
+    cpTarjeta(Object.assign({nombre:c.nombre,telefono:c.telefono},r.cupon));}catch(_){t.disabled=false;t.textContent="No se pudo conectar";}});
 document.addEventListener("toggle",e=>{if(e.target.classList&&e.target.classList.contains("as-cu"))asisCumpleOpen=e.target.open;},true);
 document.addEventListener("toggle",e=>{if(e.target.classList&&e.target.classList.contains("as-det"))asisDet=e.target.open;},true);
 function iaHtml(t){return t.split(/\n+/).map(l=>l.trim()).filter(Boolean).map(l=>/^[-*•]\s+/.test(l)?`<li>${esc(l.replace(/^[-*•]\s+/,"")).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")}</li>`:`<p>${esc(l).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")}</p>`).join("").replace(/(<li>.*?<\/li>)+/g,m=>`<ul>${m}</ul>`);}
