@@ -3135,8 +3135,8 @@ document.querySelectorAll(".adm-tabs [data-tab]").forEach(b=>b.onclick=()=>{
 async function admLoad(){
   const t=admTok();if(!t){admShow(false);return;}
   admShow(true);
-  const chef=admRol()==="chef";document.body.classList.toggle("rol-chef",chef);verCheck();
-  if(chef){try{sessionStorage.removeItem(ADM_KEY);sessionStorage.removeItem("nostro-rol")}catch(_){}document.body.classList.remove("rol-chef");admShow(false);$("#aErr").innerHTML=`Las recetas ahora están en <a href="${GESTION_URL}">Nostro Gestión</a>. Entra ahí con el mismo correo y clave.`;return;}
+  const chef=admRol()!=="admin";document.body.classList.toggle("rol-chef",chef);if(!chef)verCheck();
+  if(chef){if(t)api({accion:"admin_salir",token:t}).catch(()=>{});try{sessionStorage.removeItem(ADM_KEY);sessionStorage.removeItem("nostro-rol")}catch(_){}document.body.classList.remove("rol-chef");admShow(false);$("#aErr").innerHTML=`Tu acceso es en <a href="${GESTION_URL}">Nostro Gestión</a>. Entra ahí con el mismo correo y clave.`;return;}
   $("#aMsg").textContent="Cargando…";
   try{const r=await api({accion:"admin_menu",token:t});
     if(!r.ok){try{sessionStorage.removeItem(ADM_KEY)}catch(_){}admShow(false);$("#aErr").textContent="La sesión expiró. Ingresa de nuevo.";return;}
