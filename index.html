@@ -6218,7 +6218,7 @@ function renderCarta(irArriba){
   $("#ctLetraT").textContent=ctL("Letra","Text")+(ctEsc?" "+["","+","++"][ctEsc]:"");
   $("#ctLetra").setAttribute("aria-label",ctL("Cambiar tamaño de letra","Change text size"));
   const logo=(document.querySelector(".brand img")||{}).src||"";
-  let h=`<div class="ct-portada" data-noi18n>${logo?`<img src="${logo}" alt="">`:""}<div class="ct-marca">NOSTRO CAFFÈ</div><div class="ct-sub">San Juan de San Ramón</div>
+  let h=`<div class="ct-portada" data-noi18n>${logo?`<img src="${logo}" alt="">`:""}<div class="ct-marca">NOSTRO CAFFÈ</div>
     <div class="ct-estado${open?"":" off"}"><b>${open?ctL("Abierto","Open"):ctL("Cerrado","Closed")}</b> · ${open?ctL("hasta las ","until ")+closesAt(n):ctL("abrimos ","we open ")+nextOpen(n)}</div></div>`;
   if(AVISO&&AVISO.panico)h+=`<p class="ct-nota">${esc(AVISO.panicoTexto||ctL("Hoy la cocina está cerrada. Le mostramos lo disponible.","The kitchen is closed today. Here is what's available."))}</p>`;
   h+=`<div class="ct-regla" aria-hidden="true"><i></i></div><ul class="ct-indice" data-noi18n>`+pags.map((x,i)=>`<li><button type="button" data-ctpag="${x.id}" aria-current="${x.id===(p||{}).id}"><span class="rn">${CT_ROM[i]}</span><span class="tx">${ctL(x.es,x.en)}</span></button></li>`).join("")+`</ul>`;
